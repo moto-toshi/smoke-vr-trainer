@@ -2,159 +2,297 @@
 ========================================
  Smoke VR Trainer
  smoke.js
- Ver 1.1.0
+ Ver 3.0.0
 
  役割
- ・煙の表示方法を切り替える
+ ・Canvasで煙をリアルタイム生成する
+ ・シナリオごとに煙の範囲を変更する
  ・煙濃度を反映する
- ・モクモクした煙を表現する
 ========================================
 */
 
-const smokeElements = document.querySelectorAll(".smoke");
+
+//--------------------------------------
+// Canvas取得
+//--------------------------------------
+
+const smokeCanvases = document.querySelectorAll(".smokeCanvas");
+
+const smokeSystems = [];
+
+
+//--------------------------------------
+// 煙設定を反映
+//--------------------------------------
 
 function applySmokeSettings(scenario, density, isCrouching) {
 
-    smokeElements.forEach((smoke) => {
+    smokeSystems.forEach((system) => {
 
-        smoke.style.opacity = density.opacity;
+        system.scenario = scenario;
 
-        if (scenario.smokeMode === "full") {
+        system.density = density;
 
-            smoke.style.background = getFullSmokeBackground();
-
-        }
-
-        if (scenario.smokeMode === "upper") {
-
-            if (isCrouching) {
-
-                smoke.style.background = getUpperSmokeCrouchingBackground();
-
-            } else {
-
-                smoke.style.background = getUpperSmokeStandingBackground();
-
-            }
-
-        }
+        system.isCrouching = isCrouching;
 
     });
 
 }
 
-function getUpperSmokeStandingBackground() {
 
-    return `
-        radial-gradient(circle at 25% 20%,
-            rgba(45,45,55,0.95) 0%,
-            rgba(70,70,80,0.80) 18%,
-            rgba(110,110,120,0.45) 34%,
-            transparent 58%
-        ),
-        radial-gradient(circle at 75% 28%,
-            rgba(35,35,42,0.92) 0%,
-            rgba(65,65,72,0.78) 20%,
-            rgba(120,120,130,0.42) 38%,
-            transparent 62%
-        ),
-        radial-gradient(circle at 48% 45%,
-            rgba(55,55,62,0.88) 0%,
-            rgba(90,90,100,0.70) 22%,
-            rgba(150,150,160,0.35) 44%,
-            transparent 70%
-        ),
-        radial-gradient(circle at 10% 55%,
-            rgba(80,80,90,0.75) 0%,
-            rgba(130,130,140,0.45) 28%,
-            transparent 60%
-        ),
-        linear-gradient(
-            to bottom,
-            rgba(50,50,58,0.98) 0%,
-            rgba(70,70,78,0.92) 35%,
-            rgba(105,105,115,0.62) 58%,
-            rgba(150,150,160,0.25) 72%,
-            rgba(180,180,190,0.00) 84%,
-            rgba(180,180,190,0.00) 100%
-        )
-    `;
+//--------------------------------------
+// 煙システム初期化
+//--------------------------------------
 
-}
+function initSmokeSystem() {
 
-function getUpperSmokeCrouchingBackground() {
+    smokeCanvases.forEach((canvas) => {
 
-    return `
-        radial-gradient(circle at 25% 15%,
-            rgba(45,45,55,0.95) 0%,
-            rgba(70,70,80,0.80) 18%,
-            rgba(110,110,120,0.42) 34%,
-            transparent 58%
-        ),
-        radial-gradient(circle at 76% 22%,
-            rgba(35,35,42,0.90) 0%,
-            rgba(65,65,72,0.72) 20%,
-            rgba(120,120,130,0.34) 38%,
-            transparent 62%
-        ),
-        radial-gradient(circle at 50% 35%,
-            rgba(55,55,62,0.82) 0%,
-            rgba(90,90,100,0.58) 22%,
-            rgba(150,150,160,0.25) 44%,
-            transparent 70%
-        ),
-        radial-gradient(circle at 12% 42%,
-            rgba(80,80,90,0.60) 0%,
-            rgba(130,130,140,0.32) 28%,
-            transparent 60%
-        ),
-        linear-gradient(
-            to bottom,
-            rgba(50,50,58,0.98) 0%,
-            rgba(70,70,78,0.88) 28%,
-            rgba(105,105,115,0.48) 45%,
-            rgba(150,150,160,0.16) 58%,
-            rgba(180,180,190,0.00) 68%,
-            rgba(180,180,190,0.00) 100%
-        )
-    `;
+        const ctx = canvas.getContext("2d");
+
+        const system = {
+
+            canvas: canvas,
+
+            ctx: ctx,
+
+            particles: [],
+
+            scenario: null,
+
+            density: null,
+
+            isCrouching: false
+
+        };
+
+
+        // 煙粒子を作成
+        for (let i = 0; i < 90; i++) {
+
+            system.particles.push(createSmokeParticle());
+
+        }
+
+        smokeSystems.push(system);
+
+    });
+
+
+    animateSmoke();
 
 }
 
-function getFullSmokeBackground() {
 
-    return `
-        radial-gradient(circle at 20% 18%,
-            rgba(35,35,42,0.98) 0%,
-            rgba(70,70,80,0.92) 20%,
-            rgba(120,120,135,0.68) 42%,
-            transparent 72%
-        ),
-        radial-gradient(circle at 78% 25%,
-            rgba(25,25,32,0.98) 0%,
-            rgba(65,65,75,0.92) 22%,
-            rgba(125,125,140,0.65) 44%,
-            transparent 74%
-        ),
-        radial-gradient(circle at 48% 50%,
-            rgba(45,45,52,0.96) 0%,
-            rgba(85,85,95,0.88) 24%,
-            rgba(145,145,160,0.62) 48%,
-            transparent 78%
-        ),
-        radial-gradient(circle at 8% 72%,
-            rgba(35,35,42,0.90) 0%,
-            rgba(90,90,105,0.75) 28%,
-            rgba(150,150,165,0.45) 50%,
-            transparent 78%
-        ),
-        linear-gradient(
-            to bottom,
-            rgba(35,35,42,0.99) 0%,
-            rgba(55,55,65,0.98) 32%,
-            rgba(75,75,85,0.96) 62%,
-            rgba(95,95,105,0.92) 100%
-        )
-    `;
+//--------------------------------------
+// 煙粒子を作成
+//--------------------------------------
+
+function createSmokeParticle() {
+
+    return {
+
+        x: Math.random(),
+
+        y: Math.random(),
+
+        size: 0.18 + Math.random() * 0.35,
+
+        speedX: -0.0004 + Math.random() * 0.0008,
+
+        speedY: -0.0005 - Math.random() * 0.0008,
+
+        alpha: 0.20 + Math.random() * 0.55,
+
+        tone: 35 + Math.random() * 70
+
+    };
+
+}
+
+
+//--------------------------------------
+// 煙アニメーション
+//--------------------------------------
+
+function animateSmoke() {
+
+    smokeSystems.forEach((system) => {
+
+        drawSmoke(system);
+
+    });
+
+    requestAnimationFrame(animateSmoke);
+
+}
+
+
+//--------------------------------------
+// 煙描画
+//--------------------------------------
+
+function drawSmoke(system) {
+
+    const canvas = system.canvas;
+
+    const ctx = system.ctx;
+
+    const rect = canvas.getBoundingClientRect();
+
+    canvas.width = rect.width;
+
+    canvas.height = rect.height;
+
+
+    const w = canvas.width;
+
+    const h = canvas.height;
+
+
+    ctx.clearRect(0, 0, w, h);
+
+
+    if (!system.scenario || !system.density) {
+
+        return;
+
+    }
+
+
+    let smokeOpacity = system.density.opacity;
+
+    let smokeStartY = 0;
+
+
+    if (system.scenario.smokeMode === "upper") {
+
+        if (system.isCrouching) {
+
+            smokeStartY = h * 0.42;
+
+        } else {
+
+            smokeStartY = h * 0.25;
+
+        }
+
+    }
+
+
+    system.particles.forEach((p) => {
+
+        p.x += p.speedX;
+
+        p.y += p.speedY;
+
+
+        if (p.x < -0.4) p.x = 1.2;
+
+        if (p.x > 1.4) p.x = -0.2;
+
+        if (p.y < -0.4) p.y = 1.2;
+
+
+        const px = p.x * w;
+
+        const py = p.y * h;
+
+
+        if (py > smokeStartY || system.scenario.smokeMode === "full") {
+
+            drawSmokeBlob(ctx, px, py, p.size * w, p.alpha * smokeOpacity, p.tone);
+
+        }
+
+    });
+
+
+    // 全体の煙膜
+    drawSmokeVeil(ctx, w, h, smokeStartY, smokeOpacity, system.scenario.smokeMode);
+
+}
+
+
+//--------------------------------------
+// 煙の塊を描く
+//--------------------------------------
+
+function drawSmokeBlob(ctx, x, y, radius, alpha, tone) {
+
+    const gradient = ctx.createRadialGradient(
+
+        x,
+
+        y,
+
+        radius * 0.1,
+
+        x,
+
+        y,
+
+        radius
+
+    );
+
+
+    gradient.addColorStop(0, `rgba(${tone}, ${tone + 5}, ${tone + 18}, ${alpha})`);
+
+    gradient.addColorStop(0.45, `rgba(${tone + 25}, ${tone + 30}, ${tone + 42}, ${alpha * 0.55})`);
+
+    gradient.addColorStop(1, `rgba(${tone + 60}, ${tone + 60}, ${tone + 70}, 0)`);
+
+
+    ctx.fillStyle = gradient;
+
+    ctx.beginPath();
+
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+
+    ctx.fill();
+
+}
+
+
+//--------------------------------------
+// 全体の煙膜
+//--------------------------------------
+
+function drawSmokeVeil(ctx, w, h, smokeStartY, opacity, mode) {
+
+    let gradient;
+
+
+    if (mode === "upper") {
+
+        gradient = ctx.createLinearGradient(0, 0, 0, h);
+
+        gradient.addColorStop(0, `rgba(35,40,50,${opacity * 0.85})`);
+
+        gradient.addColorStop(0.45, `rgba(70,75,85,${opacity * 0.60})`);
+
+        gradient.addColorStop(0.68, `rgba(120,125,135,${opacity * 0.25})`);
+
+        gradient.addColorStop(0.82, `rgba(150,150,160,0)`);
+
+        gradient.addColorStop(1, `rgba(150,150,160,0)`);
+
+    } else {
+
+        gradient = ctx.createLinearGradient(0, 0, 0, h);
+
+        gradient.addColorStop(0, `rgba(30,35,45,${opacity * 0.95})`);
+
+        gradient.addColorStop(0.5, `rgba(70,75,85,${opacity * 0.85})`);
+
+        gradient.addColorStop(1, `rgba(115,120,130,${opacity * 0.75})`);
+
+    }
+
+
+    ctx.fillStyle = gradient;
+
+    ctx.fillRect(0, 0, w, h);
 
 }

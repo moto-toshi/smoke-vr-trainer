@@ -2,10 +2,11 @@
 ========================================
  Smoke VR Trainer
  index.html
- Ver 1.0.0
+ Ver 3.0.0
 
  役割：
  画面の骨組みを作るファイル
+ Canvasで煙を表示する
 ========================================
 -->
 
@@ -25,12 +26,10 @@
 
 <body>
 
-  <!-- 訓練設定画面 -->
   <div id="settingScreen">
 
     <h1>Smoke VR Trainer</h1>
 
-    <!-- 訓練シナリオ -->
     <div class="settingBox">
       <h2>訓練シナリオ</h2>
 
@@ -45,7 +44,6 @@
       </label>
     </div>
 
-    <!-- 煙濃度 -->
     <div class="settingBox">
       <h2>煙濃度</h2>
 
@@ -70,25 +68,21 @@
   </div>
 
 
-  <!-- VR表示画面 -->
   <div id="vrScreen">
 
-    <!-- 左目 -->
     <div class="eye">
       <video class="camera" autoplay playsinline muted></video>
-      <div class="smoke"></div>
+      <canvas class="smokeCanvas"></canvas>
     </div>
 
-    <!-- 右目 -->
     <div class="eye">
       <video class="camera" autoplay playsinline muted></video>
-      <div class="smoke"></div>
+      <canvas class="smokeCanvas"></canvas>
     </div>
 
   </div>
 
 
-  <!-- JavaScript読み込み -->
   <script src="config.js"></script>
   <script src="state.js"></script>
   <script src="camera.js"></script>

@@ -101,3 +101,5 @@ function getSelectedDensity() {
     return CONFIG.smokeDensity[selectedValue];
 
 }
+
+initSmokeSystem();
