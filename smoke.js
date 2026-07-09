@@ -2,12 +2,13 @@
 ========================================
  Smoke VR Trainer
  smoke.js
- Ver 3.1.0
+ Ver 3.2.0
 
  役割
  ・Canvasで煙をリアルタイム生成する
- ・「煙を重ねるアプリ」として見た目を改善する
- ・濃い煙を参考画像に近い黒灰色へ調整する
+ ・巨大な煙の塊を重ねる
+ ・黒灰色の濃い煙を表現する
+ ・煙を重ねるアプリとして見た目を改善する
 ========================================
 */
 
@@ -56,7 +57,9 @@ function initSmokeSystem() {
 
             ctx: ctx,
 
-            particles: [],
+            smokeClouds: [],
+
+            smallSmoke: [],
 
             scenario: null,
 
@@ -67,10 +70,18 @@ function initSmokeSystem() {
         };
 
 
-        // 煙粒子を増やす
-        for (let i = 0; i < 160; i++) {
+        // 大きな煙の塊
+        for (let i = 0; i < 38; i++) {
 
-            system.particles.push(createSmokeParticle());
+            system.smokeClouds.push(createLargeSmokeCloud());
+
+        }
+
+
+        // 細かい煙
+        for (let i = 0; i < 55; i++) {
+
+            system.smallSmoke.push(createSmallSmoke());
 
         }
 
@@ -85,10 +96,39 @@ function initSmokeSystem() {
 
 
 //--------------------------------------
-// 煙粒子を作成
+// 大きな煙の塊を作成
 //--------------------------------------
 
-function createSmokeParticle() {
+function createLargeSmokeCloud() {
+
+    return {
+
+        x: Math.random(),
+
+        y: Math.random(),
+
+        size: 0.75 + Math.random() * 1.65,
+
+        speedX: -0.00025 + Math.random() * 0.0005,
+
+        speedY: -0.00025 - Math.random() * 0.00045,
+
+        alpha: 0.65 + Math.random() * 0.35,
+
+        tone: 12 + Math.random() * 35,
+
+        wobble: Math.random() * Math.PI * 2
+
+    };
+
+}
+
+
+//--------------------------------------
+// 小さな煙を作成
+//--------------------------------------
+
+function createSmallSmoke() {
 
     return {
 
@@ -98,13 +138,15 @@ function createSmokeParticle() {
 
         size: 0.22 + Math.random() * 0.55,
 
-        speedX: -0.0006 + Math.random() * 0.0012,
+        speedX: -0.0005 + Math.random() * 0.001,
 
-        speedY: -0.0004 - Math.random() * 0.0010,
+        speedY: -0.0004 - Math.random() * 0.0008,
 
-        alpha: 0.35 + Math.random() * 0.65,
+        alpha: 0.35 + Math.random() * 0.55,
 
-        tone: 18 + Math.random() * 55
+        tone: 25 + Math.random() * 55,
+
+        wobble: Math.random() * Math.PI * 2
 
     };
 
@@ -169,57 +211,90 @@ function drawSmoke(system) {
 
         if (system.isCrouching) {
 
-            smokeStartY = h * 0.48;
+            smokeStartY = h * 0.50;
 
         } else {
 
-            smokeStartY = h * 0.28;
+            smokeStartY = h * 0.25;
 
         }
 
     }
 
 
-    // 濃い煙ほど暗い膜を先に重ねる
+    // 背景を暗くする煙膜
     drawDarkBase(ctx, w, h, smokeStartY, level, system.scenario.smokeMode);
 
 
-    system.particles.forEach((p) => {
+    // 大きな煙の塊
+    system.smokeClouds.forEach((cloud) => {
 
-        p.x += p.speedX;
+        moveSmoke(cloud);
 
-        p.y += p.speedY;
+        const px = cloud.x * w;
 
-
-        if (p.x < -0.5) p.x = 1.3;
-
-        if (p.x > 1.5) p.x = -0.3;
-
-        if (p.y < -0.5) p.y = 1.3;
-
-
-        const px = p.x * w;
-
-        const py = p.y * h;
-
+        const py = cloud.y * h;
 
         if (py > smokeStartY || system.scenario.smokeMode === "full") {
 
-            drawSmokeBlob(ctx, px, py, p.size * w, p.alpha, p.tone, level);
+            drawCloudSmoke(ctx, px, py, cloud.size * w, cloud.alpha, cloud.tone, level, cloud.wobble);
 
         }
 
     });
 
 
-    // 最後に全体の煙膜をかける
-    drawSmokeVeil(ctx, w, h, smokeStartY, level, system.scenario.smokeMode);
+    // 細かい煙
+    system.smallSmoke.forEach((p) => {
+
+        moveSmoke(p);
+
+        const px = p.x * w;
+
+        const py = p.y * h;
+
+        if (py > smokeStartY || system.scenario.smokeMode === "full") {
+
+            drawSoftSmoke(ctx, px, py, p.size * w, p.alpha, p.tone, level);
+
+        }
+
+    });
+
+
+    // 仕上げの煙膜
+    drawFinalVeil(ctx, w, h, smokeStartY, level, system.scenario.smokeMode);
 
 }
 
 
 //--------------------------------------
-// 濃度レベルを取得
+// 煙を移動
+//--------------------------------------
+
+function moveSmoke(p) {
+
+    p.x += p.speedX;
+
+    p.y += p.speedY;
+
+    p.wobble += 0.006;
+
+
+    p.x += Math.sin(p.wobble) * 0.00025;
+
+
+    if (p.x < -0.8) p.x = 1.4;
+
+    if (p.x > 1.8) p.x = -0.4;
+
+    if (p.y < -0.8) p.y = 1.4;
+
+}
+
+
+//--------------------------------------
+// 濃度レベル
 //--------------------------------------
 
 function getDensityLevel(name) {
@@ -232,17 +307,17 @@ function getDensityLevel(name) {
 
     if (name === "普通") {
 
-        return 0.70;
+        return 0.75;
 
     }
 
     if (name === "濃い") {
 
-        return 1.15;
+        return 1.35;
 
     }
 
-    return 0.70;
+    return 0.75;
 
 }
 
@@ -255,27 +330,29 @@ function drawDarkBase(ctx, w, h, smokeStartY, level, mode) {
 
     const gradient = ctx.createLinearGradient(0, 0, 0, h);
 
+
     if (mode === "upper") {
 
-        gradient.addColorStop(0, `rgba(12,14,18,${0.70 * level})`);
+        gradient.addColorStop(0, `rgba(8,10,14,${Math.min(0.82 * level, 0.98)})`);
 
-        gradient.addColorStop(0.45, `rgba(25,28,35,${0.55 * level})`);
+        gradient.addColorStop(0.42, `rgba(18,22,30,${Math.min(0.68 * level, 0.92)})`);
 
-        gradient.addColorStop(0.68, `rgba(55,58,65,${0.25 * level})`);
+        gradient.addColorStop(0.64, `rgba(45,48,58,${Math.min(0.34 * level, 0.55)})`);
 
-        gradient.addColorStop(0.82, `rgba(80,80,85,0)`);
+        gradient.addColorStop(0.82, `rgba(70,70,75,0)`);
 
-        gradient.addColorStop(1, `rgba(80,80,85,0)`);
+        gradient.addColorStop(1, `rgba(70,70,75,0)`);
 
     } else {
 
-        gradient.addColorStop(0, `rgba(10,12,16,${0.75 * level})`);
+        gradient.addColorStop(0, `rgba(6,8,12,${Math.min(0.88 * level, 0.98)})`);
 
-        gradient.addColorStop(0.5, `rgba(25,28,35,${0.65 * level})`);
+        gradient.addColorStop(0.45, `rgba(18,22,30,${Math.min(0.78 * level, 0.96)})`);
 
-        gradient.addColorStop(1, `rgba(55,58,65,${0.55 * level})`);
+        gradient.addColorStop(1, `rgba(45,48,58,${Math.min(0.70 * level, 0.92)})`);
 
     }
+
 
     ctx.fillStyle = gradient;
 
@@ -285,10 +362,41 @@ function drawDarkBase(ctx, w, h, smokeStartY, level, mode) {
 
 
 //--------------------------------------
-// 煙の塊
+// 大きなモクモク煙
 //--------------------------------------
 
-function drawSmokeBlob(ctx, x, y, radius, alpha, tone, level) {
+function drawCloudSmoke(ctx, x, y, radius, alpha, tone, level, wobble) {
+
+    const blobCount = 7;
+
+    for (let i = 0; i < blobCount; i++) {
+
+        const angle = (Math.PI * 2 / blobCount) * i + wobble;
+
+        const distance = radius * (0.10 + Math.sin(wobble + i) * 0.05);
+
+        const bx = x + Math.cos(angle) * distance;
+
+        const by = y + Math.sin(angle) * distance * 0.65;
+
+        const br = radius * (0.45 + Math.sin(wobble + i * 1.7) * 0.12);
+
+        drawSoftSmoke(ctx, bx, by, br, alpha * 0.78, tone, level);
+
+    }
+
+
+    // 中心の濃い煙
+    drawSoftSmoke(ctx, x, y, radius * 0.72, alpha, tone - 4, level);
+
+}
+
+
+//--------------------------------------
+// 柔らかい煙粒子
+//--------------------------------------
+
+function drawSoftSmoke(ctx, x, y, radius, alpha, tone, level) {
 
     const gradient = ctx.createRadialGradient(
 
@@ -296,7 +404,7 @@ function drawSmokeBlob(ctx, x, y, radius, alpha, tone, level) {
 
         y,
 
-        radius * 0.05,
+        radius * 0.02,
 
         x,
 
@@ -307,20 +415,27 @@ function drawSmokeBlob(ctx, x, y, radius, alpha, tone, level) {
     );
 
 
-    const a1 = Math.min(alpha * 0.95 * level, 0.95);
+    const a1 = Math.min(alpha * 1.05 * level, 0.96);
 
-    const a2 = Math.min(alpha * 0.60 * level, 0.75);
+    const a2 = Math.min(alpha * 0.72 * level, 0.82);
 
-    const a3 = Math.min(alpha * 0.25 * level, 0.35);
+    const a3 = Math.min(alpha * 0.32 * level, 0.45);
 
 
-    gradient.addColorStop(0, `rgba(${tone}, ${tone + 4}, ${tone + 12}, ${a1})`);
+    const r1 = Math.max(5, tone);
 
-    gradient.addColorStop(0.35, `rgba(${tone + 18}, ${tone + 22}, ${tone + 30}, ${a2})`);
+    const r2 = Math.max(10, tone + 20);
 
-    gradient.addColorStop(0.70, `rgba(${tone + 45}, ${tone + 48}, ${tone + 55}, ${a3})`);
+    const r3 = Math.max(25, tone + 55);
 
-    gradient.addColorStop(1, `rgba(${tone + 60}, ${tone + 60}, ${tone + 65}, 0)`);
+
+    gradient.addColorStop(0, `rgba(${r1}, ${r1 + 3}, ${r1 + 12}, ${a1})`);
+
+    gradient.addColorStop(0.36, `rgba(${r2}, ${r2 + 5}, ${r2 + 15}, ${a2})`);
+
+    gradient.addColorStop(0.72, `rgba(${r3}, ${r3 + 5}, ${r3 + 12}, ${a3})`);
+
+    gradient.addColorStop(1, `rgba(${r3 + 25}, ${r3 + 25}, ${r3 + 30}, 0)`);
 
 
     ctx.fillStyle = gradient;
@@ -335,23 +450,23 @@ function drawSmokeBlob(ctx, x, y, radius, alpha, tone, level) {
 
 
 //--------------------------------------
-// 全体の煙膜
+// 仕上げの煙膜
 //--------------------------------------
 
-function drawSmokeVeil(ctx, w, h, smokeStartY, level, mode) {
+function drawFinalVeil(ctx, w, h, smokeStartY, level, mode) {
 
     const gradient = ctx.createLinearGradient(0, 0, 0, h);
 
 
     if (mode === "upper") {
 
-        gradient.addColorStop(0, `rgba(35,38,48,${0.95 * level})`);
+        gradient.addColorStop(0, `rgba(28,32,42,${Math.min(0.92 * level, 0.96)})`);
 
-        gradient.addColorStop(0.42, `rgba(55,60,70,${0.82 * level})`);
+        gradient.addColorStop(0.40, `rgba(45,50,62,${Math.min(0.78 * level, 0.88)})`);
 
-        gradient.addColorStop(0.62, `rgba(95,100,110,${0.48 * level})`);
+        gradient.addColorStop(0.60, `rgba(85,90,100,${Math.min(0.46 * level, 0.62)})`);
 
-        gradient.addColorStop(0.78, `rgba(135,138,145,${0.16 * level})`);
+        gradient.addColorStop(0.76, `rgba(120,122,128,${Math.min(0.16 * level, 0.25)})`);
 
         gradient.addColorStop(0.88, `rgba(150,150,155,0)`);
 
@@ -359,13 +474,13 @@ function drawSmokeVeil(ctx, w, h, smokeStartY, level, mode) {
 
     } else {
 
-        gradient.addColorStop(0, `rgba(35,38,48,${0.98 * level})`);
+        gradient.addColorStop(0, `rgba(28,32,42,${Math.min(0.96 * level, 0.98)})`);
 
-        gradient.addColorStop(0.45, `rgba(55,60,70,${0.92 * level})`);
+        gradient.addColorStop(0.45, `rgba(45,50,62,${Math.min(0.90 * level, 0.96)})`);
 
-        gradient.addColorStop(0.75, `rgba(85,90,100,${0.82 * level})`);
+        gradient.addColorStop(0.75, `rgba(80,85,95,${Math.min(0.82 * level, 0.92)})`);
 
-        gradient.addColorStop(1, `rgba(120,125,135,${0.68 * level})`);
+        gradient.addColorStop(1, `rgba(110,115,125,${Math.min(0.72 * level, 0.86)})`);
 
     }
 
