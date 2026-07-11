@@ -2,12 +2,13 @@
 ========================================
  Smoke VR Trainer
  smoke.js
- Ver 4.0.0
+ Ver 4.1.0
 
  役割
  ・左右のVR画面へ煙動画要素を作成する
  ・選択された煙濃度に応じて動画を切り替える
- ・「濃い」の場合だけ前景煙を重ねる
+ ・濃い場合だけ前景煙を重ねる
+ ・濃い場合は視界をほぼ遮蔽する
 ========================================
 */
 
@@ -38,15 +39,18 @@ let currentSmokeDensity = null;
 
 function createSmokeLayers() {
 
-  const leftEye = document.getElementById("leftEye");
+  const leftEye =
+    document.getElementById("leftEye");
 
-  const rightEye = document.getElementById("rightEye");
+  const rightEye =
+    document.getElementById("rightEye");
 
 
   if (!leftEye || !rightEye) {
 
     throw new Error(
-      "左右のVR表示領域が見つかりません。index.htmlを確認してください。"
+      "左右のVR表示領域が見つかりません。" +
+      "index.htmlを確認してください。"
     );
 
   }
@@ -70,22 +74,30 @@ function createSmokeLayers() {
   // -----------------------------------
 
   backgroundSmokeLeft =
-    createSmokeVideoElement("backgroundSmokeLayer");
+    createSmokeVideoElement(
+      "backgroundSmokeLayer"
+    );
 
   backgroundSmokeLeft.id =
     "backgroundSmokeLeft";
 
 
   foregroundSmokeLeft =
-    createSmokeVideoElement("foregroundSmokeLayer");
+    createSmokeVideoElement(
+      "foregroundSmokeLayer"
+    );
 
   foregroundSmokeLeft.id =
     "foregroundSmokeLeft";
 
 
-  leftEye.appendChild(backgroundSmokeLeft);
+  leftEye.appendChild(
+    backgroundSmokeLeft
+  );
 
-  leftEye.appendChild(foregroundSmokeLeft);
+  leftEye.appendChild(
+    foregroundSmokeLeft
+  );
 
 
   // -----------------------------------
@@ -93,22 +105,30 @@ function createSmokeLayers() {
   // -----------------------------------
 
   backgroundSmokeRight =
-    createSmokeVideoElement("backgroundSmokeLayer");
+    createSmokeVideoElement(
+      "backgroundSmokeLayer"
+    );
 
   backgroundSmokeRight.id =
     "backgroundSmokeRight";
 
 
   foregroundSmokeRight =
-    createSmokeVideoElement("foregroundSmokeLayer");
+    createSmokeVideoElement(
+      "foregroundSmokeLayer"
+    );
 
   foregroundSmokeRight.id =
     "foregroundSmokeRight";
 
 
-  rightEye.appendChild(backgroundSmokeRight);
+  rightEye.appendChild(
+    backgroundSmokeRight
+  );
 
-  rightEye.appendChild(foregroundSmokeRight);
+  rightEye.appendChild(
+    foregroundSmokeRight
+  );
 
 }
 
@@ -119,25 +139,51 @@ function createSmokeLayers() {
 
 function createSmokeVideoElement(className) {
 
-  const video = document.createElement("video");
+  const video =
+    document.createElement("video");
 
-  video.className = className;
 
-  video.autoplay = true;
+  video.className =
+    className;
 
-  video.muted = true;
 
-  video.loop = true;
+  video.autoplay =
+    true;
 
-  video.playsInline = true;
 
-  video.preload = "auto";
+  video.muted =
+    true;
 
-  video.setAttribute("playsinline", "");
 
-  video.setAttribute("webkit-playsinline", "");
+  video.loop =
+    true;
 
-  video.setAttribute("muted", "");
+
+  video.playsInline =
+    true;
+
+
+  video.preload =
+    "auto";
+
+
+  video.setAttribute(
+    "playsinline",
+    ""
+  );
+
+
+  video.setAttribute(
+    "webkit-playsinline",
+    ""
+  );
+
+
+  video.setAttribute(
+    "muted",
+    ""
+  );
+
 
   return video;
 
@@ -166,14 +212,28 @@ async function startSmoke(densityKey) {
   }
 
 
-  currentSmokeDensity = densityKey;
+  currentSmokeDensity =
+    densityKey;
 
 
+  // -----------------------------------
+  // 濃い煙専用モードを切り替える
+  // -----------------------------------
+
+  applyHeavyMode(
+    densityKey === "heavy"
+  );
+
+
+  // -----------------------------------
   // 背景煙を設定
+  // -----------------------------------
+
   setVideoSource(
     backgroundSmokeLeft,
     densitySetting.backgroundVideo
   );
+
 
   setVideoSource(
     backgroundSmokeRight,
@@ -181,21 +241,25 @@ async function startSmoke(densityKey) {
   );
 
 
-  // 背景煙の透明度を設定
   backgroundSmokeLeft.style.opacity =
     densitySetting.backgroundOpacity;
+
 
   backgroundSmokeRight.style.opacity =
     densitySetting.backgroundOpacity;
 
 
-  // 前景煙が設定されている場合
+  // -----------------------------------
+  // 前景煙
+  // -----------------------------------
+
   if (densitySetting.foregroundVideo) {
 
     setVideoSource(
       foregroundSmokeLeft,
       densitySetting.foregroundVideo
     );
+
 
     setVideoSource(
       foregroundSmokeRight,
@@ -206,6 +270,7 @@ async function startSmoke(densityKey) {
     foregroundSmokeLeft.style.opacity =
       densitySetting.foregroundOpacity;
 
+
     foregroundSmokeRight.style.opacity =
       densitySetting.foregroundOpacity;
 
@@ -213,6 +278,7 @@ async function startSmoke(densityKey) {
     foregroundSmokeLeft.classList.add(
       "isVisible"
     );
+
 
     foregroundSmokeRight.classList.add(
       "isVisible"
@@ -227,8 +293,11 @@ async function startSmoke(densityKey) {
 
   try {
 
-    // ユーザーが開始ボタンを押した直後に実行するため、
-    // スマホでも動画再生が許可されやすい
+    /*
+      開始ボタンを押した直後に再生することで、
+      スマートフォンの自動再生制限に対応する
+    */
+
     const playPromises = [
 
       backgroundSmokeLeft.play(),
@@ -244,6 +313,7 @@ async function startSmoke(densityKey) {
         foregroundSmokeLeft.play()
       );
 
+
       playPromises.push(
         foregroundSmokeRight.play()
       );
@@ -251,10 +321,11 @@ async function startSmoke(densityKey) {
     }
 
 
-    await Promise.all(playPromises);
+    await Promise.all(
+      playPromises
+    );
 
 
-    // 左右の煙動画をできるだけ同じ位置に合わせる
     synchronizeSmokeVideos();
 
 
@@ -268,6 +339,9 @@ async function startSmoke(densityKey) {
     );
 
 
+    applyHeavyMode(false);
+
+
     throw new Error(
       "煙動画を再生できませんでした。" +
       "動画ファイル名と保存場所を確認してください。"
@@ -279,10 +353,48 @@ async function startSmoke(densityKey) {
 
 
 // -------------------------------------
+// 濃い煙モードを設定
+// -------------------------------------
+
+function applyHeavyMode(isHeavy) {
+
+  const leftEye =
+    document.getElementById("leftEye");
+
+
+  const rightEye =
+    document.getElementById("rightEye");
+
+
+  if (!leftEye || !rightEye) {
+
+    return;
+
+  }
+
+
+  leftEye.classList.toggle(
+    "heavyMode",
+    isHeavy
+  );
+
+
+  rightEye.classList.toggle(
+    "heavyMode",
+    isHeavy
+  );
+
+}
+
+
+// -------------------------------------
 // video要素へ動画ファイルを設定
 // -------------------------------------
 
-function setVideoSource(video, sourcePath) {
+function setVideoSource(
+  video,
+  sourcePath
+) {
 
   if (!video || !sourcePath) {
 
@@ -291,7 +403,6 @@ function setVideoSource(video, sourcePath) {
   }
 
 
-  // 同じ動画が設定済みなら読み直さない
   const currentPath =
     video.getAttribute("src");
 
@@ -305,10 +416,12 @@ function setVideoSource(video, sourcePath) {
 
   video.pause();
 
+
   video.setAttribute(
     "src",
     sourcePath
   );
+
 
   video.load();
 
@@ -330,28 +443,37 @@ function hideForegroundSmoke() {
   ];
 
 
-  foregroundVideos.forEach((video) => {
+  foregroundVideos.forEach(
+    (video) => {
 
-    if (!video) {
+      if (!video) {
 
-      return;
+        return;
+
+      }
+
+
+      video.pause();
+
+
+      video.classList.remove(
+        "isVisible"
+      );
+
+
+      video.style.opacity =
+        0;
+
+
+      video.removeAttribute(
+        "src"
+      );
+
+
+      video.load();
 
     }
-
-
-    video.pause();
-
-    video.classList.remove(
-      "isVisible"
-    );
-
-    video.style.opacity = 0;
-
-    video.removeAttribute("src");
-
-    video.load();
-
-  });
+  );
 
 }
 
@@ -371,7 +493,9 @@ function synchronizeSmokeVideos() {
   if (
     foregroundSmokeLeft &&
     foregroundSmokeRight &&
-    foregroundSmokeLeft.classList.contains("isVisible")
+    foregroundSmokeLeft.classList.contains(
+      "isVisible"
+    )
   ) {
 
     synchronizeVideoPair(
@@ -388,7 +512,10 @@ function synchronizeSmokeVideos() {
 // 2つの動画の再生位置を合わせる
 // -------------------------------------
 
-function synchronizeVideoPair(leftVideo, rightVideo) {
+function synchronizeVideoPair(
+  leftVideo,
+  rightVideo
+) {
 
   if (!leftVideo || !rightVideo) {
 
@@ -404,7 +531,6 @@ function synchronizeVideoPair(leftVideo, rightVideo) {
 
   } catch (error) {
 
-    // 読み込み直後など、再生位置を変更できない場合は無視
     console.warn(
       "煙動画の同期を待機します。",
       error
@@ -434,23 +560,44 @@ function stopSmoke() {
   ];
 
 
-  allSmokeVideos.forEach((video) => {
+  allSmokeVideos.forEach(
+    (video) => {
 
-    if (!video) {
+      if (!video) {
 
-      return;
+        return;
+
+      }
+
+
+      video.pause();
+
+
+      try {
+
+        video.currentTime = 0;
+
+      } catch (error) {
+
+        console.warn(
+          "煙動画の再生位置を戻せませんでした。",
+          error
+        );
+
+      }
 
     }
+  );
 
 
-    video.pause();
-
-    video.currentTime = 0;
-
-  });
+  hideForegroundSmoke();
 
 
-  currentSmokeDensity = null;
+  applyHeavyMode(false);
+
+
+  currentSmokeDensity =
+    null;
 
 }
 

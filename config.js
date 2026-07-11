@@ -2,11 +2,12 @@
 ========================================
  Smoke VR Trainer
  config.js
- Ver 4.0.0
+ Ver 4.1.0
 
  役割
  ・煙濃度ごとに使用する動画を設定する
  ・動画ファイルの保存場所を一元管理する
+ ・煙濃度ごとの不透明度を設定する
 ========================================
 */
 
@@ -66,9 +67,14 @@ const CONFIG = {
 
       foregroundVideo: "assets/foreground.mp4",
 
-      backgroundOpacity: 0.95,
+      /*
+        濃い煙では背景煙と前景煙を
+        最大の不透明度で表示する
+      */
 
-      foregroundOpacity: 0.88
+      backgroundOpacity: 1.0,
+
+      foregroundOpacity: 1.0
 
     }
 
