@@ -2,11 +2,15 @@
 ========================================
  Smoke VR Trainer
  index.html
- Ver 3.0.0
+ Ver 4.0.0
 
- 役割：
- 画面の骨組みを作るファイル
- Canvasで煙を表示する
+ 役割
+ ・設定画面の骨組み
+ ・左右VR画面の表示領域
+ ・カメラや煙動画を入れるための器
+
+ カメラ・煙動画のvideo要素は、
+ JavaScriptで自動生成します。
 ========================================
 -->
 
@@ -16,8 +20,17 @@
 <head>
   <meta charset="UTF-8">
 
-  <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta
+    name="viewport"
+    content="
+      width=device-width,
+      initial-scale=1.0,
+      maximum-scale=1.0,
+      user-scalable=no
+    "
+  >
+
+  <meta name="theme-color" content="#111111">
 
   <title>Smoke VR Trainer</title>
 
@@ -26,68 +39,92 @@
 
 <body>
 
-  <div id="settingScreen">
+  <!-- =====================================
+       設定画面
+  ====================================== -->
+
+  <main id="settingScreen">
 
     <h1>Smoke VR Trainer</h1>
 
-    <div class="settingBox">
-      <h2>訓練シナリオ</h2>
+    <section class="settingCard">
 
-      <label>
-        <input type="radio" name="scenario" value="underSmoke" checked>
-        煙の下を避難
-      </label>
-
-      <label>
-        <input type="radio" name="scenario" value="fullSmoke">
-        煙充満
-      </label>
-    </div>
-
-    <div class="settingBox">
       <h2>煙濃度</h2>
 
-      <label>
-        <input type="radio" name="density" value="light">
-        薄い
+      <label class="densityOption">
+        <input
+          type="radio"
+          name="density"
+          value="light"
+        >
+        <span>薄い</span>
       </label>
 
-      <label>
-        <input type="radio" name="density" value="normal" checked>
-        普通
+      <label class="densityOption">
+        <input
+          type="radio"
+          name="density"
+          value="normal"
+          checked
+        >
+        <span>普通</span>
       </label>
 
-      <label>
-        <input type="radio" name="density" value="heavy">
-        濃い
+      <label class="densityOption">
+        <input
+          type="radio"
+          name="density"
+          value="heavy"
+        >
+        <span>濃い</span>
       </label>
-    </div>
 
-    <button id="startBtn">煙体験開始</button>
+    </section>
 
-  </div>
+    <button
+      id="startButton"
+      type="button"
+    >
+      煙体験開始
+    </button>
+
+    <p id="errorMessage" role="alert"></p>
+
+  </main>
 
 
-  <div id="vrScreen">
+  <!-- =====================================
+       VR表示画面
+  ====================================== -->
 
-    <div class="eye">
-      <video class="camera" autoplay playsinline muted></video>
-      <canvas class="smokeCanvas"></canvas>
-    </div>
+  <section
+    id="vrScreen"
+    aria-hidden="true"
+  >
 
-    <div class="eye">
-      <video class="camera" autoplay playsinline muted></video>
-      <canvas class="smokeCanvas"></canvas>
-    </div>
+    <!-- 左目用表示領域 -->
+    <div
+      id="leftEye"
+      class="eye leftEye"
+    ></div>
 
-  </div>
+    <!-- 右目用表示領域 -->
+    <div
+      id="rightEye"
+      class="eye rightEye"
+    ></div>
 
+  </section>
+
+
+  <!-- =====================================
+       JavaScript読み込み
+  ====================================== -->
 
   <script src="config.js"></script>
   <script src="state.js"></script>
   <script src="camera.js"></script>
   <script src="smoke.js"></script>
-  <script src="sensor.js"></script>
   <script src="script.js"></script>
 
 </body>

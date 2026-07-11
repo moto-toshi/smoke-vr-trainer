@@ -2,49 +2,76 @@
 ========================================
  Smoke VR Trainer
  config.js
- Ver 1.1.0
+ Ver 4.0.0
 
  役割
- ・訓練シナリオの設定
- ・煙濃度の設定
+ ・煙濃度ごとに使用する動画を設定する
+ ・動画ファイルの保存場所を一元管理する
 ========================================
 */
 
 const CONFIG = {
 
-    scenarios: {
+  // -----------------------------------
+  // 初期設定
+  // -----------------------------------
 
-        underSmoke: {
-            name: "煙の下を避難",
-            smokeMode: "upper",
-            crouchEnabled: true
-        },
+  defaultDensity: "normal",
 
-        fullSmoke: {
-            name: "煙充満",
-            smokeMode: "full",
-            crouchEnabled: false
-        }
+
+  // -----------------------------------
+  // 煙濃度ごとの動画設定
+  // -----------------------------------
+
+  smokeDensity: {
+
+    // 薄い
+    light: {
+
+      name: "薄い",
+
+      backgroundVideo: "assets/light.mp4",
+
+      foregroundVideo: null,
+
+      backgroundOpacity: 0.55,
+
+      foregroundOpacity: 0
 
     },
 
-    smokeDensity: {
 
-        light: {
-            name: "薄い",
-            opacity: 0.55
-        },
+    // 普通
+    normal: {
 
-        normal: {
-            name: "普通",
-            opacity: 0.80
-        },
+      name: "普通",
 
-        heavy: {
-            name: "濃い",
-            opacity: 0.98
-        }
+      backgroundVideo: "assets/normal.mp4",
+
+      foregroundVideo: null,
+
+      backgroundOpacity: 0.78,
+
+      foregroundOpacity: 0
+
+    },
+
+
+    // 濃い
+    heavy: {
+
+      name: "濃い",
+
+      backgroundVideo: "assets/heavy.mp4",
+
+      foregroundVideo: "assets/foreground.mp4",
+
+      backgroundOpacity: 0.95,
+
+      foregroundOpacity: 0.88
 
     }
+
+  }
 
 };

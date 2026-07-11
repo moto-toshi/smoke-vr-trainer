@@ -2,491 +2,465 @@
 ========================================
  Smoke VR Trainer
  smoke.js
- Ver 3.2.0
+ Ver 4.0.0
 
  役割
- ・Canvasで煙をリアルタイム生成する
- ・巨大な煙の塊を重ねる
- ・黒灰色の濃い煙を表現する
- ・煙を重ねるアプリとして見た目を改善する
+ ・左右のVR画面へ煙動画要素を作成する
+ ・選択された煙濃度に応じて動画を切り替える
+ ・「濃い」の場合だけ前景煙を重ねる
 ========================================
 */
 
 
-//--------------------------------------
-// Canvas取得
-//--------------------------------------
+// -------------------------------------
+// 煙動画要素
+// -------------------------------------
 
-const smokeCanvases = document.querySelectorAll(".smokeCanvas");
+let backgroundSmokeLeft = null;
 
-const smokeSystems = [];
+let backgroundSmokeRight = null;
 
+let foregroundSmokeLeft = null;
 
-//--------------------------------------
-// 煙設定を反映
-//--------------------------------------
-
-function applySmokeSettings(scenario, density, isCrouching) {
-
-    smokeSystems.forEach((system) => {
-
-        system.scenario = scenario;
-
-        system.density = density;
-
-        system.isCrouching = isCrouching;
-
-    });
-
-}
+let foregroundSmokeRight = null;
 
 
-//--------------------------------------
-// 煙システム初期化
-//--------------------------------------
+// -------------------------------------
+// 現在の煙設定
+// -------------------------------------
 
-function initSmokeSystem() {
-
-    smokeCanvases.forEach((canvas) => {
-
-        const ctx = canvas.getContext("2d");
-
-        const system = {
-
-            canvas: canvas,
-
-            ctx: ctx,
-
-            smokeClouds: [],
-
-            smallSmoke: [],
-
-            scenario: null,
-
-            density: null,
-
-            isCrouching: false
-
-        };
+let currentSmokeDensity = null;
 
 
-        // 大きな煙の塊
-        for (let i = 0; i < 38; i++) {
+// -------------------------------------
+// 左右に煙動画レイヤーを作成
+// -------------------------------------
 
-            system.smokeClouds.push(createLargeSmokeCloud());
+function createSmokeLayers() {
 
-        }
+  const leftEye = document.getElementById("leftEye");
 
-
-        // 細かい煙
-        for (let i = 0; i < 55; i++) {
-
-            system.smallSmoke.push(createSmallSmoke());
-
-        }
-
-        smokeSystems.push(system);
-
-    });
+  const rightEye = document.getElementById("rightEye");
 
 
-    animateSmoke();
+  if (!leftEye || !rightEye) {
 
-}
+    throw new Error(
+      "左右のVR表示領域が見つかりません。index.htmlを確認してください。"
+    );
+
+  }
 
 
-//--------------------------------------
-// 大きな煙の塊を作成
-//--------------------------------------
+  // すでに作成済みの場合は重複して作らない
+  if (
+    backgroundSmokeLeft &&
+    backgroundSmokeRight &&
+    foregroundSmokeLeft &&
+    foregroundSmokeRight
+  ) {
 
-function createLargeSmokeCloud() {
+    return;
 
-    return {
+  }
 
-        x: Math.random(),
 
-        y: Math.random(),
+  // -----------------------------------
+  // 左目用
+  // -----------------------------------
 
-        size: 0.75 + Math.random() * 1.65,
+  backgroundSmokeLeft =
+    createSmokeVideoElement("backgroundSmokeLayer");
 
-        speedX: -0.00025 + Math.random() * 0.0005,
+  backgroundSmokeLeft.id =
+    "backgroundSmokeLeft";
 
-        speedY: -0.00025 - Math.random() * 0.00045,
 
-        alpha: 0.65 + Math.random() * 0.35,
+  foregroundSmokeLeft =
+    createSmokeVideoElement("foregroundSmokeLayer");
 
-        tone: 12 + Math.random() * 35,
+  foregroundSmokeLeft.id =
+    "foregroundSmokeLeft";
 
-        wobble: Math.random() * Math.PI * 2
 
-    };
+  leftEye.appendChild(backgroundSmokeLeft);
+
+  leftEye.appendChild(foregroundSmokeLeft);
+
+
+  // -----------------------------------
+  // 右目用
+  // -----------------------------------
+
+  backgroundSmokeRight =
+    createSmokeVideoElement("backgroundSmokeLayer");
+
+  backgroundSmokeRight.id =
+    "backgroundSmokeRight";
+
+
+  foregroundSmokeRight =
+    createSmokeVideoElement("foregroundSmokeLayer");
+
+  foregroundSmokeRight.id =
+    "foregroundSmokeRight";
+
+
+  rightEye.appendChild(backgroundSmokeRight);
+
+  rightEye.appendChild(foregroundSmokeRight);
 
 }
 
 
-//--------------------------------------
-// 小さな煙を作成
-//--------------------------------------
+// -------------------------------------
+// 煙動画用video要素を作成
+// -------------------------------------
 
-function createSmallSmoke() {
+function createSmokeVideoElement(className) {
 
-    return {
+  const video = document.createElement("video");
 
-        x: Math.random(),
+  video.className = className;
 
-        y: Math.random(),
+  video.autoplay = true;
 
-        size: 0.22 + Math.random() * 0.55,
+  video.muted = true;
 
-        speedX: -0.0005 + Math.random() * 0.001,
+  video.loop = true;
 
-        speedY: -0.0004 - Math.random() * 0.0008,
+  video.playsInline = true;
 
-        alpha: 0.35 + Math.random() * 0.55,
+  video.preload = "auto";
 
-        tone: 25 + Math.random() * 55,
+  video.setAttribute("playsinline", "");
 
-        wobble: Math.random() * Math.PI * 2
+  video.setAttribute("webkit-playsinline", "");
 
-    };
+  video.setAttribute("muted", "");
 
-}
-
-
-//--------------------------------------
-// 煙アニメーション
-//--------------------------------------
-
-function animateSmoke() {
-
-    smokeSystems.forEach((system) => {
-
-        drawSmoke(system);
-
-    });
-
-    requestAnimationFrame(animateSmoke);
+  return video;
 
 }
 
 
-//--------------------------------------
-// 煙描画
-//--------------------------------------
+// -------------------------------------
+// 煙濃度を設定して再生
+// -------------------------------------
 
-function drawSmoke(system) {
+async function startSmoke(densityKey) {
 
-    const canvas = system.canvas;
+  createSmokeLayers();
 
-    const ctx = system.ctx;
 
-    const rect = canvas.getBoundingClientRect();
+  const densitySetting =
+    CONFIG.smokeDensity[densityKey];
 
-    canvas.width = rect.width;
 
-    canvas.height = rect.height;
+  if (!densitySetting) {
 
+    throw new Error(
+      `煙濃度「${densityKey}」の設定が見つかりません。`
+    );
 
-    const w = canvas.width;
+  }
 
-    const h = canvas.height;
 
+  currentSmokeDensity = densityKey;
 
-    ctx.clearRect(0, 0, w, h);
 
+  // 背景煙を設定
+  setVideoSource(
+    backgroundSmokeLeft,
+    densitySetting.backgroundVideo
+  );
 
-    if (!system.scenario || !system.density) {
+  setVideoSource(
+    backgroundSmokeRight,
+    densitySetting.backgroundVideo
+  );
 
-        return;
 
-    }
+  // 背景煙の透明度を設定
+  backgroundSmokeLeft.style.opacity =
+    densitySetting.backgroundOpacity;
 
+  backgroundSmokeRight.style.opacity =
+    densitySetting.backgroundOpacity;
 
-    const level = getDensityLevel(system.density.name);
 
-    let smokeStartY = 0;
+  // 前景煙が設定されている場合
+  if (densitySetting.foregroundVideo) {
 
+    setVideoSource(
+      foregroundSmokeLeft,
+      densitySetting.foregroundVideo
+    );
 
-    if (system.scenario.smokeMode === "upper") {
-
-        if (system.isCrouching) {
-
-            smokeStartY = h * 0.50;
-
-        } else {
-
-            smokeStartY = h * 0.25;
-
-        }
-
-    }
-
-
-    // 背景を暗くする煙膜
-    drawDarkBase(ctx, w, h, smokeStartY, level, system.scenario.smokeMode);
-
-
-    // 大きな煙の塊
-    system.smokeClouds.forEach((cloud) => {
-
-        moveSmoke(cloud);
-
-        const px = cloud.x * w;
-
-        const py = cloud.y * h;
-
-        if (py > smokeStartY || system.scenario.smokeMode === "full") {
-
-            drawCloudSmoke(ctx, px, py, cloud.size * w, cloud.alpha, cloud.tone, level, cloud.wobble);
-
-        }
-
-    });
-
-
-    // 細かい煙
-    system.smallSmoke.forEach((p) => {
-
-        moveSmoke(p);
-
-        const px = p.x * w;
-
-        const py = p.y * h;
-
-        if (py > smokeStartY || system.scenario.smokeMode === "full") {
-
-            drawSoftSmoke(ctx, px, py, p.size * w, p.alpha, p.tone, level);
-
-        }
-
-    });
-
-
-    // 仕上げの煙膜
-    drawFinalVeil(ctx, w, h, smokeStartY, level, system.scenario.smokeMode);
-
-}
-
-
-//--------------------------------------
-// 煙を移動
-//--------------------------------------
-
-function moveSmoke(p) {
-
-    p.x += p.speedX;
-
-    p.y += p.speedY;
-
-    p.wobble += 0.006;
-
-
-    p.x += Math.sin(p.wobble) * 0.00025;
-
-
-    if (p.x < -0.8) p.x = 1.4;
-
-    if (p.x > 1.8) p.x = -0.4;
-
-    if (p.y < -0.8) p.y = 1.4;
-
-}
-
-
-//--------------------------------------
-// 濃度レベル
-//--------------------------------------
-
-function getDensityLevel(name) {
-
-    if (name === "薄い") {
-
-        return 0.35;
-
-    }
-
-    if (name === "普通") {
-
-        return 0.75;
-
-    }
-
-    if (name === "濃い") {
-
-        return 1.35;
-
-    }
-
-    return 0.75;
-
-}
-
-
-//--------------------------------------
-// 暗い下地
-//--------------------------------------
-
-function drawDarkBase(ctx, w, h, smokeStartY, level, mode) {
-
-    const gradient = ctx.createLinearGradient(0, 0, 0, h);
-
-
-    if (mode === "upper") {
-
-        gradient.addColorStop(0, `rgba(8,10,14,${Math.min(0.82 * level, 0.98)})`);
-
-        gradient.addColorStop(0.42, `rgba(18,22,30,${Math.min(0.68 * level, 0.92)})`);
-
-        gradient.addColorStop(0.64, `rgba(45,48,58,${Math.min(0.34 * level, 0.55)})`);
-
-        gradient.addColorStop(0.82, `rgba(70,70,75,0)`);
-
-        gradient.addColorStop(1, `rgba(70,70,75,0)`);
-
-    } else {
-
-        gradient.addColorStop(0, `rgba(6,8,12,${Math.min(0.88 * level, 0.98)})`);
-
-        gradient.addColorStop(0.45, `rgba(18,22,30,${Math.min(0.78 * level, 0.96)})`);
-
-        gradient.addColorStop(1, `rgba(45,48,58,${Math.min(0.70 * level, 0.92)})`);
-
-    }
-
-
-    ctx.fillStyle = gradient;
-
-    ctx.fillRect(0, 0, w, h);
-
-}
-
-
-//--------------------------------------
-// 大きなモクモク煙
-//--------------------------------------
-
-function drawCloudSmoke(ctx, x, y, radius, alpha, tone, level, wobble) {
-
-    const blobCount = 7;
-
-    for (let i = 0; i < blobCount; i++) {
-
-        const angle = (Math.PI * 2 / blobCount) * i + wobble;
-
-        const distance = radius * (0.10 + Math.sin(wobble + i) * 0.05);
-
-        const bx = x + Math.cos(angle) * distance;
-
-        const by = y + Math.sin(angle) * distance * 0.65;
-
-        const br = radius * (0.45 + Math.sin(wobble + i * 1.7) * 0.12);
-
-        drawSoftSmoke(ctx, bx, by, br, alpha * 0.78, tone, level);
-
-    }
-
-
-    // 中心の濃い煙
-    drawSoftSmoke(ctx, x, y, radius * 0.72, alpha, tone - 4, level);
-
-}
-
-
-//--------------------------------------
-// 柔らかい煙粒子
-//--------------------------------------
-
-function drawSoftSmoke(ctx, x, y, radius, alpha, tone, level) {
-
-    const gradient = ctx.createRadialGradient(
-
-        x,
-
-        y,
-
-        radius * 0.02,
-
-        x,
-
-        y,
-
-        radius
-
+    setVideoSource(
+      foregroundSmokeRight,
+      densitySetting.foregroundVideo
     );
 
 
-    const a1 = Math.min(alpha * 1.05 * level, 0.96);
+    foregroundSmokeLeft.style.opacity =
+      densitySetting.foregroundOpacity;
 
-    const a2 = Math.min(alpha * 0.72 * level, 0.82);
-
-    const a3 = Math.min(alpha * 0.32 * level, 0.45);
-
-
-    const r1 = Math.max(5, tone);
-
-    const r2 = Math.max(10, tone + 20);
-
-    const r3 = Math.max(25, tone + 55);
+    foregroundSmokeRight.style.opacity =
+      densitySetting.foregroundOpacity;
 
 
-    gradient.addColorStop(0, `rgba(${r1}, ${r1 + 3}, ${r1 + 12}, ${a1})`);
+    foregroundSmokeLeft.classList.add(
+      "isVisible"
+    );
 
-    gradient.addColorStop(0.36, `rgba(${r2}, ${r2 + 5}, ${r2 + 15}, ${a2})`);
+    foregroundSmokeRight.classList.add(
+      "isVisible"
+    );
 
-    gradient.addColorStop(0.72, `rgba(${r3}, ${r3 + 5}, ${r3 + 12}, ${a3})`);
+  } else {
 
-    gradient.addColorStop(1, `rgba(${r3 + 25}, ${r3 + 25}, ${r3 + 30}, 0)`);
+    hideForegroundSmoke();
 
-
-    ctx.fillStyle = gradient;
-
-    ctx.beginPath();
-
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-
-    ctx.fill();
-
-}
+  }
 
 
-//--------------------------------------
-// 仕上げの煙膜
-//--------------------------------------
+  try {
 
-function drawFinalVeil(ctx, w, h, smokeStartY, level, mode) {
+    // ユーザーが開始ボタンを押した直後に実行するため、
+    // スマホでも動画再生が許可されやすい
+    const playPromises = [
 
-    const gradient = ctx.createLinearGradient(0, 0, 0, h);
+      backgroundSmokeLeft.play(),
+
+      backgroundSmokeRight.play()
+
+    ];
 
 
-    if (mode === "upper") {
+    if (densitySetting.foregroundVideo) {
 
-        gradient.addColorStop(0, `rgba(28,32,42,${Math.min(0.92 * level, 0.96)})`);
+      playPromises.push(
+        foregroundSmokeLeft.play()
+      );
 
-        gradient.addColorStop(0.40, `rgba(45,50,62,${Math.min(0.78 * level, 0.88)})`);
-
-        gradient.addColorStop(0.60, `rgba(85,90,100,${Math.min(0.46 * level, 0.62)})`);
-
-        gradient.addColorStop(0.76, `rgba(120,122,128,${Math.min(0.16 * level, 0.25)})`);
-
-        gradient.addColorStop(0.88, `rgba(150,150,155,0)`);
-
-        gradient.addColorStop(1, `rgba(150,150,155,0)`);
-
-    } else {
-
-        gradient.addColorStop(0, `rgba(28,32,42,${Math.min(0.96 * level, 0.98)})`);
-
-        gradient.addColorStop(0.45, `rgba(45,50,62,${Math.min(0.90 * level, 0.96)})`);
-
-        gradient.addColorStop(0.75, `rgba(80,85,95,${Math.min(0.82 * level, 0.92)})`);
-
-        gradient.addColorStop(1, `rgba(110,115,125,${Math.min(0.72 * level, 0.86)})`);
+      playPromises.push(
+        foregroundSmokeRight.play()
+      );
 
     }
 
 
-    ctx.fillStyle = gradient;
+    await Promise.all(playPromises);
 
-    ctx.fillRect(0, 0, w, h);
+
+    // 左右の煙動画をできるだけ同じ位置に合わせる
+    synchronizeSmokeVideos();
+
+
+    return true;
+
+  } catch (error) {
+
+    console.error(
+      "煙動画の再生エラー:",
+      error
+    );
+
+
+    throw new Error(
+      "煙動画を再生できませんでした。" +
+      "動画ファイル名と保存場所を確認してください。"
+    );
+
+  }
+
+}
+
+
+// -------------------------------------
+// video要素へ動画ファイルを設定
+// -------------------------------------
+
+function setVideoSource(video, sourcePath) {
+
+  if (!video || !sourcePath) {
+
+    return;
+
+  }
+
+
+  // 同じ動画が設定済みなら読み直さない
+  const currentPath =
+    video.getAttribute("src");
+
+
+  if (currentPath === sourcePath) {
+
+    return;
+
+  }
+
+
+  video.pause();
+
+  video.setAttribute(
+    "src",
+    sourcePath
+  );
+
+  video.load();
+
+}
+
+
+// -------------------------------------
+// 前景煙を非表示
+// -------------------------------------
+
+function hideForegroundSmoke() {
+
+  const foregroundVideos = [
+
+    foregroundSmokeLeft,
+
+    foregroundSmokeRight
+
+  ];
+
+
+  foregroundVideos.forEach((video) => {
+
+    if (!video) {
+
+      return;
+
+    }
+
+
+    video.pause();
+
+    video.classList.remove(
+      "isVisible"
+    );
+
+    video.style.opacity = 0;
+
+    video.removeAttribute("src");
+
+    video.load();
+
+  });
+
+}
+
+
+// -------------------------------------
+// 左右の煙動画を同期
+// -------------------------------------
+
+function synchronizeSmokeVideos() {
+
+  synchronizeVideoPair(
+    backgroundSmokeLeft,
+    backgroundSmokeRight
+  );
+
+
+  if (
+    foregroundSmokeLeft &&
+    foregroundSmokeRight &&
+    foregroundSmokeLeft.classList.contains("isVisible")
+  ) {
+
+    synchronizeVideoPair(
+      foregroundSmokeLeft,
+      foregroundSmokeRight
+    );
+
+  }
+
+}
+
+
+// -------------------------------------
+// 2つの動画の再生位置を合わせる
+// -------------------------------------
+
+function synchronizeVideoPair(leftVideo, rightVideo) {
+
+  if (!leftVideo || !rightVideo) {
+
+    return;
+
+  }
+
+
+  try {
+
+    rightVideo.currentTime =
+      leftVideo.currentTime;
+
+  } catch (error) {
+
+    // 読み込み直後など、再生位置を変更できない場合は無視
+    console.warn(
+      "煙動画の同期を待機します。",
+      error
+    );
+
+  }
+
+}
+
+
+// -------------------------------------
+// 煙動画を停止
+// -------------------------------------
+
+function stopSmoke() {
+
+  const allSmokeVideos = [
+
+    backgroundSmokeLeft,
+
+    backgroundSmokeRight,
+
+    foregroundSmokeLeft,
+
+    foregroundSmokeRight
+
+  ];
+
+
+  allSmokeVideos.forEach((video) => {
+
+    if (!video) {
+
+      return;
+
+    }
+
+
+    video.pause();
+
+    video.currentTime = 0;
+
+  });
+
+
+  currentSmokeDensity = null;
+
+}
+
+
+// -------------------------------------
+// 現在の煙濃度を取得
+// -------------------------------------
+
+function getCurrentSmokeDensity() {
+
+  return currentSmokeDensity;
 
 }
